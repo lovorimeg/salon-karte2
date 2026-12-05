@@ -474,6 +474,7 @@ select.input { appearance:none; }
       <button class="cal-view-btn" id="sales-btn-day" onclick="setSalesView('day')">日別</button>
     </div>
     <div id="sales-notice" style="display:none;margin:8px 16px 0;padding:8px 12px;border-radius:10px;background:#fff8e6;color:#a06800;font-size:12px;font-weight:600;text-align:center;"></div>
+    <div id="backup-status" style="display:none;margin:8px 16px 0;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;text-align:center;"></div>
     <div class="list" id="sales-summary-list"><div class="loading">読み込み中...</div></div>
   </div>
 
@@ -1099,13 +1100,15 @@ select.input { appearance:none; }
 <script>
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwGzxecEfGoPlm9H20Hth0qLqExiEvLn3LKH9P_TgZzHZRVMJblbF50EFgubhY3ugZf/exec'
 const API_SECRET = 'lovori2024salon'
-const APP_BUILD = '2026-12-05b'  // 反映確認用のバージョン印（デプロイのたびに更新する）
+const APP_BUILD = '2026-12-05c'  // 反映確認用のバージョン印（デプロイのたびに更新する）
 
 // ── 状態 ──
 let allCustomers     = []
 let allReservations  = []
 let allMenuMaster    = []
 let allEvents        = []
+// 自動バックアップ・リマインダーの最終実行時刻（サーバー記録）。起動時はキャッシュから先に読む
+let _appStatus       = (() => { try { return JSON.parse(localStorage.getItem('appStatus') || 'null') } catch(e) { return null } })()
 let addEventType     = 'holiday'
 let editResPayment   = ''
 let menuPickerTarget = 'add' // 'add' or 'edit'
@@ -1903,7 +1906,7 @@ function _renderDeviceAuthStatus() {
     ? '🔑 この端末：登録済み（安全な合鍵で認証中）'
     : '🔑 この端末：未登録（次回起動時に自動登録されます）') + ' ・v' + APP_BUILD
 }
-function goSales()  { showScreen('screen-sales'); setMoneyTab('sales'); setSalesView('day'); loadSalesSummary(); loadExpenses(); populateTaxYears() }
+function goSales()  { showScreen('screen-sales'); setMoneyTab('sales'); setSalesView('day'); loadSalesSummary(); loadExpenses(); populateTaxYears(); renderBackupStatus() }
 function backFromDetail() {
   if (detailFrom === 'list') showList()
   else showCalendar()
@@ -1946,6 +1949,12 @@ async function loadAll() {
     // 予約不可ブロック・薬剤テンプレも同じ応答に入っているので、別途取りに行かない
     if (Array.isArray(boot.timeBlocks))     _setTimeBlocksLocal(boot.timeBlocks)
     if (Array.isArray(boot.karteTemplates)) _setKarteTemplatesLocal(boot.karteTemplates)
+    // 自動バックアップ・リマインダーが最後に動いた時刻（サーバー記録）。売上画面の警告表示に使う
+    if (boot.status && typeof boot.status === 'object') {
+      _appStatus = boot.status
+      try { localStorage.setItem('appStatus', JSON.stringify(boot.status)) } catch(e) {}
+      renderBackupStatus()
+    }
     _bootstrapDone = true
   } else {
     // まとめ取得が使えない場合（古いサーバー等）は従来どおり個別に取得
@@ -5725,6 +5734,35 @@ function _setSalesNotice(text, isError) {
   el.textContent = text
   el.style.background = isError ? '#ffecec' : '#fff8e6'
   el.style.color      = isError ? '#c0392b' : '#a06800'
+  el.style.display = 'block'
+}
+
+// 最終バックアップ日の表示。古い/未実行なら赤く警告する（＝自動バックアップが止まっていても気づける）。
+// サーバー記録(_appStatus.lastBackupAt)と、サーバー時刻を基準に経過日数を出す（端末の時計ズレの影響を避ける）
+const BACKUP_WARN_DAYS = 8   // 最後のバックアップからこれ以上経っていたら警告
+function renderBackupStatus() {
+  const el = document.getElementById('backup-status')
+  if (!el) return
+  const st = _appStatus
+  // まだサーバーから状態を取得できていない（初回起動直後など）＝判断材料がないので何も出さない
+  if (!st || typeof st !== 'object') { el.style.display = 'none'; return }
+  const last = st.lastBackupAt ? new Date(st.lastBackupAt) : null
+  if (!last || isNaN(last.getTime())) {
+    el.textContent = '⚠️ バックアップがまだ一度も記録されていません（自動バックアップの設定をご確認ください）'
+    el.style.background = '#ffecec'; el.style.color = '#c0392b'; el.style.display = 'block'
+    return
+  }
+  const now = (st && st.serverTime) ? new Date(st.serverTime) : new Date()
+  const days = Math.floor((now - last) / 86400000)
+  const md = `${last.getMonth()+1}/${last.getDate()}`
+  const ago = days <= 0 ? '今日' : `${days}日前`
+  if (days >= BACKUP_WARN_DAYS) {
+    el.textContent = `⚠️ 最終バックアップ：${md}（${ago}）。しばらく自動バックアップが動いていないかもしれません`
+    el.style.background = '#ffecec'; el.style.color = '#c0392b'
+  } else {
+    el.textContent = `💾 最終バックアップ：${md}（${ago}）`
+    el.style.background = '#eaf7ee'; el.style.color = '#2e7d32'
+  }
   el.style.display = 'block'
 }
 
