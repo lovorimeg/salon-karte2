@@ -971,7 +971,6 @@ select.input { appearance:none; }
       <div class="checkout-section-title">M E N U</div>
       <div id="co-menu-list"></div>
       <button class="checkout-add-btn" onclick="addCoItem('menu')">＋ メニューを追加</button>
-      <button class="checkout-discount-btn" id="co-discount-btn" onclick="toggleCoDiscount()">10%割引</button>
       <div class="checkout-total-area">
         <span class="checkout-total-label">TOTAL</span>
         <span class="checkout-total-amount" id="co-total"></span>
@@ -1100,7 +1099,7 @@ select.input { appearance:none; }
 <script>
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwGzxecEfGoPlm9H20Hth0qLqExiEvLn3LKH9P_TgZzHZRVMJblbF50EFgubhY3ugZf/exec'
 const API_SECRET = 'lovori2024salon'
-const APP_BUILD = '2026-11-02b'  // 反映確認用のバージョン印（デプロイのたびに更新する）
+const APP_BUILD = '2026-12-05a'  // 反映確認用のバージョン印（デプロイのたびに更新する）
 
 // ── 状態 ──
 let allCustomers     = []
@@ -4773,7 +4772,8 @@ function renderCoItems() {
         <button class="checkout-del-btn" onclick="toggleCoDiscount()" title="割引をやめる">✕</button>
       </div>
     </div>` : '')
-  document.getElementById('co-discount-btn').classList.toggle('active', coDiscount)
+  const _coDiscBtn = document.getElementById('co-discount-btn')
+  if (_coDiscBtn) _coDiscBtn.classList.toggle('active', coDiscount)
   calcCoTotals()
   // 現金のお預かり入力済みなら、お釣りも割引後の金額で計算し直す
   if (coPayment === 'cash' && document.getElementById('co-cash-input').value) calcChange()
