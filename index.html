@@ -412,7 +412,7 @@ select.input { appearance:none; }
 <div id="screen-list" style="display:none">
   <div class="header">
     <div class="header-row">
-      <h1>顧客一覧</h1>
+      <h1>顧客一覧<span id="cust-count" style="font-size:14px;font-weight:600;color:#06955a;margin-left:10px;"></span></h1>
       <div class="header-btns">
         <button class="btn-icon" onclick="goSales()">¥</button>
         <button class="btn-add" onclick="openAddCustomer()">＋</button>
@@ -1100,7 +1100,7 @@ select.input { appearance:none; }
 <script>
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwGzxecEfGoPlm9H20Hth0qLqExiEvLn3LKH9P_TgZzHZRVMJblbF50EFgubhY3ugZf/exec'
 const API_SECRET = 'lovori2024salon'
-const APP_BUILD = '2026-12-05c'  // 反映確認用のバージョン印（デプロイのたびに更新する）
+const APP_BUILD = '2026-12-08a'  // 反映確認用のバージョン印（デプロイのたびに更新する）
 
 // ── 状態 ──
 let allCustomers     = []
@@ -3543,6 +3543,8 @@ function refreshCustomerList() {
 
 function renderCustomerList(customers) {
   const list = document.getElementById('customer-list')
+  const cc = document.getElementById('cust-count')
+  if (cc) cc.textContent = '全' + (allCustomers ? allCustomers.length : 0) + '人'
   if (!customers.length) {
     list.innerHTML = '<div class="empty">顧客が登録されていません</div>'; return
   }
